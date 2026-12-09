@@ -1,5 +1,5 @@
 
-#TEST PLAN
+## TEST PLAN
 
 | S35 | Two categories show products from either one | + | Tick two subcategories, such as Hammer and Pliers (via the UI); call the API for each | The products of both categories together, and nothing else | A7, Q7a | UI + API | Later |
 | S36 | A combination that matches nothing | − | Search "hammer" and tick a category with no hammers, such as Drill | An empty list and a clear "no products" message, not the unfiltered list | A7, A10 | UI | Later || S21 | A price just outside a product's price | ◇ | Take a product's exact price P; call `between=price,<P+0.01>,<highest>` and `between=price,<lowest>,<P-0.01>` | That product is not returned in either range | A5, Q5 | API | Later |# Test plan: Toolshop release 2.4, product search, filter and sort
