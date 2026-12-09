@@ -183,3 +183,7 @@ Ratings use the course scale: Low, Medium, High. Order: impact × likelihood, wi
 | A14 | The live site matches release 2.4. If the product owner can't confirm this, my recommendation will be conditional. | Q13 |
 | A15 | When the search changes, the category and price filters already set stay in place. | Q14 |
 | A16 | Changing a search or filter goes back to page 1, and clearing a filter brings back the full list. | (from R10; no question needed) |
+| A17 | Spaces before or after a search term are ignored. | (common practice; no question needed) |
+| A18 | Asking for a page past the last one returns an empty list, not an error. | (API good practice; no question needed) |
+| A19 | Whatever a shopper types into search is shown back as plain text, and never runs as code or causes an error. | (basic web security practice; no question needed) |
+| A20 | Search, filters and sort can be used at a mobile screen size and with the keyboard alone. | (basic usability practice; not in the brief, so a failure is reported as Low unless the product owner says otherwise) |

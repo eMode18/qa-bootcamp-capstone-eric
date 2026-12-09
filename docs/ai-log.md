@@ -70,3 +70,41 @@ The capstone rules: write my own notes on each task first, then ask the AI assis
 - **A4:** marked as depending on Q4, because it already fails on the live site.
 
 **What I rejected:** none of its rating challenges. Its point about A4 failing "by design" is intended. The assumption states what a shopper would expect, and the test should fail until the product owner says 1–100 is the intended default.
+
+---
+
+## Day 18. Review 3: the full test plan (optional AI task)
+
+**When:** after the seven-heading plan, the scenarios, the test data and environment section and the release criteria were written.
+
+**Prompt (summary):**
+> "Read my test plan. The course rules it must meet: [the seven headings in order; a source for every expected result, never 'what the app does today'; positive, negative and boundary cases; release criteria specific about hold]. Review it for gaps: 1) missing scenarios or negative/boundary cases for risks the plan says it tests, 2) weak or circular sources, 3) vague or arguable release criteria, 4) anything you'd cut. Be direct. Under 350 words."
+
+**Why I asked that way:**
+- **The course's own rules in the prompt:** the review checks against what the trainer will check, not generic advice.
+- **"What would you cut?":** this gives it a reason to push back, not only to add more.
+
+**What it found that I agree with (and changed):**
+- **Release criteria:**
+  - "Reproducible" wasn't defined. Now "confirmed" means seen in two runs at least 10 minutes apart.
+  - The Ship and Ship-with-known-risks levels overlapped. Now known risks means at least one open Medium.
+  - Hold conditions cited scenarios that won't run on Thursday. Now each hold condition points to an automated scenario, or says it's checked by hand.
+  - There was no rule for unanswered product-owner questions. Now my assumption is treated as the requirement, and the recommendation is conditional.
+- **Sources:** two were wrong. Mobile and keyboard cited A10, and the special-characters test cited A12. I added A19 and A20 so each has a stated assumption. S7 now says its source is unconfirmed until Q4.
+- **Boundaries and negatives:**
+  - a price just outside a product's price (S21)
+  - page 0 and page -1 (S13)
+  - two categories at once (S35)
+  - a combination that matches nothing (S36)
+  - clearing a price range and a search, not just a category (S24)
+  - price sort with a filter applied (S28)
+
+**One thing it raised that I hadn't thought of:** the gap between hold conditions and what will actually run on Thursday. A hold condition is no use if the scenario behind it is left for later.
+
+**One thing it got wrong or missed:** it said no scenario checks whether an out-of-stock item can still be added to the cart. S32 already does: its expected result is "can't be added to the cart".
+
+**What I left out, and why:**
+- **Cutting the mobile and keyboard checks (S33, S34):** a previous review asked for them. They're cheap and manual, and they now have a stated source (A20).
+- **Cutting S5 and S19:** they're marked "Later" and cost nothing until they're built.
+- **Dropping the test-data risk (16):** shoppers really do see test brands, so I kept the risk but marked it as reported with screenshots rather than tested by a scenario.
+- **Forward button and shared URLs (S25):** not added. The reload and back checks cover the main risk, and the answer to Q14 may put the whole scenario out of scope.

@@ -1,132 +1,232 @@
-# Test plan: Toolshop release 2.4, product search, filter and sort
 
-**Status:** draft 1, for the 14:00 workshop. Written before the product owner's answers. Every expected result names its source. Where the source is an assumption (A1–A16), I'll recheck it against the answers on Thursday.
+| S35 | Two categories show products from either one | + | Tick two subcategories, such as Hammer and Pliers (via the UI); call the API for each | The products of both categories together, and nothing else | A7, Q7a | UI + API | Later |
+| S36 | A combination that matches nothing | − | Search "hammer" and tick a category with no hammers, such as Drill | An empty list and a clear "no products" message, not the unfiltered list | A7, A10 | UI | Later || S21 | A price just outside a product's price | ◇ | Take a product's exact price P; call `between=price,<P+0.01>,<highest>` and `between=price,<lowest>,<P-0.01>` | That product is not returned in either range | A5, Q5 | API | Later |# Test plan: Toolshop release 2.4, product search, filter and sort
 
-**Background work:** [analysis.md](analysis.md) has the requirements (R1–R10), exploration notes, the product-owner questions (Q1–Q14), the full risk table (risks 1–18) and the assumptions.
+**Goal:** a release recommendation for Friday (ship, hold, or ship with known risks) for product search, category filter, price filter and sort.
+
+**Status:** draft 2, before the product owner's answers. Every expected result names its source. Where the source is an assumption (A1–A20), I'll recheck it against the answers on Thursday.
+
+**Condition:** I'm testing the live site, not the 2.4 build. The recommendation rests on the live site matching the release (A14).
+
+**Background work:** [analysis.md](analysis.md) has the requirements (R1–R10), exploration notes and the questions for the product owner (Q1–Q14).
 
 ---
 
-## 1. Goal
-Give the product owner a release recommendation for Friday (ship, hold, or ship with known risks) for search, category filter, price filter and sort.
+## 1. Scope
 
-The recommendation rests on the live site matching release 2.4 (A14). If Q13 isn't answered, the recommendation will be conditional.
+- **R1–R5 and R9 in the UI and API:** search, category filter, price filter, and name and price sort, including combinations of them.
+- **R10:** pagination after a search or filter, clearing filters, and reload or back.
+- **Accuracy (R6):**
+  - every product shown matches the conditions
+  - no matching product is missing
+  - sort order holds across pages
+  - the UI shows the same results as the API
+- **Boundaries and bad input:** price boundaries, empty and no-results searches, special characters, and invalid API parameters.
+- **Ease of understanding (R8):** the labels, the empty and no-results states, and whether the active search and filters are visible.
+- **Speed (R7):** response time measured against the threshold in A8.
+- **Two cheap extra checks:**
+  - one run at a mobile screen size in Chromium, because filters often collapse on small screens
+  - a keyboard-only pass over the search box, filters and sort control
 
-## 2. What is being tested
-- **The site:** the live Toolshop site, https://practicesoftwaretesting.com, in Chromium.
-- **The API:** https://api.practicesoftwaretesting.com
-  - `GET /products/search` with `q` and `page`
-  - `GET /products` with `by_category`, `between`, `sort` and `page`
-  - `GET /categories/tree`
+---
 
-## 3. Scope
+## 2. Exclusions
 
-### In scope
-| Area | Requirements | Main risks covered |
-|---|---|---|
-| Search by name | R1, R6 | 1, 15 |
-| Category filter, including parent categories | R2, R6 | 7, 13 |
-| Price filter, including boundaries and the default range | R3, R6 | 2, 8 |
-| Sort by name and by price, across pages | R4, R5 | 12, 14 |
-| Search, filters and sort used together | R9 | 3, 4 |
-| Pagination, clearing filters, reload and back | R10 | 5, 10, 11 |
-| Empty and no-results states, and labels | R8 | 6 |
-| Invalid API input | R6 | 9 |
-| Response time (single requests only) | R7 | 17 |
-| One mobile-size check and one keyboard-only check | R8 | (cheap extra checks) |
-
-### Out of scope
 | Excluded | Reason |
 |---|---|
-| Load and performance testing | It's a shared public site, so load testing would affect other users. |
-| Full accessibility audit | Not in the brief. One keyboard check only. |
-| Other browsers and real mobile devices | The brief names none. One mobile-size check covers the layout risk. |
+| Load and performance testing | It's a shared public site, so load testing would affect other users. I only time single requests. |
+| Full accessibility audit | Not in the brief, and three days isn't enough. I do one keyboard pass (see In scope) and note obvious issues only. |
+| Browsers other than Chromium, and real mobile devices | The brief names no browsers or devices. One mobile-size check in Chromium covers the layout risk; a full browser and device matrix would take more time than the risk justifies. |
 | Brand filter, rental filter, CO₂ Rating sort | Not in the brief. The CO₂ sort waits on Q12. |
-| Cart, checkout, login | Not part of finding products. |
-| Cleaning up test data on the live site | I can't change the product. I'll report it. |
-| Security beyond basic input handling | Not in the brief. |
-
-## 4. Approach
-- **Test levels:**
-  - **API tests** prove the rules: matching, filtering, sort order and validation. They're fast and stable, and they can read the whole catalogue.
-  - **UI tests** prove what the shopper sees, and that the UI asks the API for the right thing.
-- **No hard-coded data:**
-  - Expected values come from the API at run time. For example: "every product whose name contains the term", or "the cheapest price in the catalogue".
-  - Never a fixed count or id, because the catalogue went from 50 to 62 products in three days.
-- **Failures:**
-  - A failing test is re-run once before I report it, because others change data on the shared site.
-  - Defects are reported with evidence: steps, expected result and its source, the actual result, and a screenshot or API response.
-- **Tools:**
-  - Playwright with TypeScript, for both the UI and API tests.
-  - Tests run in CI on every push to `main`.
-
-## 5. Entry and exit criteria
-- **Entry:** the site and API respond (the smoke test passes), and the CI pipeline is green.
-- **Exit, for the recommendation:**
-  - every scenario marked "Automate" runs in CI
-  - every failure is either reported as a defect with evidence, or explained as a test or environment problem
-  - every assumption has been checked against the product owner's answers
+| Cart, checkout and login | Not part of finding products. I open a product page only to check whether an out-of-stock item can be bought (risk 18). |
+| Cleaning up test data on the live site | I can't change the product. I report it (risk 16) and don't fix it. |
+| Security testing beyond basic input handling | Out of the brief's scope. Risk 15 covers only the basics. |
 
 ---
 
-## 6. Test scenarios (first set)
+## 3. Assumptions
 
-**Source key:** B = the brief · D = the API documentation · A# = my assumption (see analysis section 5) · Q# = the question that will confirm it
+Each assumption is what I test against until the product owner answers the linked question.
 
-| ID | Scenario | Level | Steps | Expected result | Source | Risk | Automate? |
+| # | Assumption I'll test against | Question |
+|---|---|---|
+| A1 | Search matches the term anywhere in the product name, case-insensitive, so "hammer" should find "Sledgehammer". | Q1 |
+| A2 | Search looks at product names only. | Q2 |
+| A3 | Sorting or filtering after a search keeps the same matching products, only reordered or narrowed. | Q3 |
+| A4 | Before the shopper touches the price filter, all products are shown. *(This already fails on the live site, 57 vs 62. The test is kept and marked as depending on Q4.)* | Q4 |
+| A5 | Both ends of the price range are included. | Q5 |
+| A6 | A parent category includes all products in its subcategories. | Q6 |
+| A7 | Several categories combine as "any of". Search, category and price combine as "all of". | Q7a, Q7b |
+| A8 | "Quick" means API results within 1 second and on-screen results within 2 seconds of the click. | Q9 |
+| A9 | Name sorting ignores case. Products with equal prices may appear in any order, but each appears exactly once across pages. | Q8a, Q8b |
+| A10 | An empty search shows all products and clears the "Searched for" label. A search with no matches shows a clear "no products found" message. | Q10a, Q10b |
+| A11 | Out-of-stock products are shown, and they're clearly marked. | Q11 |
+| A12 | Invalid API parameters get a 4xx response with a message, never a 500. | (API good practice; not confirmed by the product owner, so a 500 is reported as a likely defect) |
+| A13 | The CO₂ Rating sort is out of scope. | Q12 |
+| A14 | The live site matches release 2.4. If the product owner can't confirm this, my recommendation will be conditional. | Q13 |
+| A15 | When the search changes, the category and price filters already set stay in place. | Q14 |
+| A16 | Changing a search or filter goes back to page 1, and clearing a filter brings back the full list. | (from R10; no question needed) |
+| A17 | Spaces before or after a search term are ignored. | (common practice; no question needed) |
+| A18 | Asking for a page past the last one returns an empty list, not an error. | (API good practice; no question needed) |
+| A19 | Whatever a shopper types into search is shown back as plain text, and never runs as code or causes an error. | (basic web security practice; no question needed) |
+| A20 | Search, filters and sort can be used at a mobile screen size and with the keyboard alone. | (basic usability practice; not in the brief, so a failure is reported as Low unless the product owner says otherwise) |
+
+---
+
+## 4. Risks
+
+Ratings use the course scale: Low, Medium, High. Order: impact × likelihood, with High = 3, Medium = 2, Low = 1, then impact first.
+
+| # | Risk | Likelihood | Impact | Why | A test idea |
+|---|---|---|---|---|---|
+| 1 | Search misses products whose name contains the term inside a word | High (seen: "hammer" misses "Sledgehammer") | High | Shoppers can't find products they want, so sales are lost | For several terms, compare search results with every catalogue name that contains the term |
+| 2 | The default price range hides products without the shopper choosing it | High (seen: 57 vs 62) | High | Expensive items are invisible, so high-value sales are lost | Fresh home page: compare the UI's total with the API's unfiltered total |
+| 3 | Sorting or filtering after a search changes which products are shown | High (seen: 6 → 7) | High | The shopper sees products they didn't search for, in the core search flow | Search, note the products, sort, and compare the sets |
+| 4 | Combining search, category, price and sort gives wrong results | Medium (not yet tested; #3 suggests the controls interfere) | High | Shoppers who narrow down are the ones most ready to buy | Apply combinations and check each product shown meets every condition |
+| 5 | Pagination is wrong after a search or filter (totals, page count, not going back to page 1) | Medium | High | Products are missed or repeated, and the counts don't add up | Go to page 3, apply a filter, and check the page resets and the totals match the API |
+| 6 | Empty and no-results states are unclear or out of date | High (seen: an old label stays on screen) | Medium | The label contradicts the list, which misleads the shopper | Empty search after a search; check the label and the list |
+| 7 | A parent category shows nothing or doesn't include its subcategories | Medium (API returns 0) | Medium | Shoppers browsing broadly find nothing | Tick a parent category; the products shown should equal its subcategories' products |
+| 8 | Price boundaries are wrong (the end prices are left out or included wrongly) | Medium | Medium | Items at the edge of a range go missing | A range of exactly one product's price must include that product |
+| 9 | Invalid input causes server errors (500) instead of a clear message | Medium (seen: bad `sort` gives 500) | Medium | Errors look broken, and they're a sign of missing validation | Send invalid sort, range and category values; expect 4xx, never 500 |
+| 10 | Clearing a filter doesn't bring back the full list | Medium | Medium | Shoppers get stuck with a narrowed list | Apply a filter, clear it, and compare with the starting list |
+| 11 | Search and filters are lost on page reload or the back button | Medium | Medium | Shoppers lose their place and have to start again | Apply filters, reload, go back; compare the results |
+| 12 | Products with equal prices repeat or go missing across pages when sorting | Medium (four products share $49.99 today) | Medium | A product the shopper wants may never be shown | Walk all pages with price sort; check for duplicates and gaps |
+| 13 | A category filter includes products from other categories, or misses some | Low (unconfirmed: checked one category only) | High | Shoppers would distrust the filters | For each category, every product's category id equals the filter |
+| 14 | Sort order is wrong across pages | Low (unconfirmed: 0 errors across 7 pages, unfiltered only) | High | A broken price sort makes "cheapest" meaningless | Walk every page, also with a filter applied, and check the order holds across page breaks |
+| 15 | Search input is not handled safely | Low (unconfirmed: checked only that `<script>` shows as plain text) | High | Security and site stability | Search with `<script>`, `'`, `%` and very long text; expect no error and no script running |
+| 16 | Test data ("Cypress Test Brand", "TDO …") is visible to shoppers | High (seen) | Low | Looks unprofessional, and adds noise to results | No scenario. It's reported as an observation with screenshots, because it doesn't need a repeatable test. |
+| 17 | Search or filtering is slow | Low (unconfirmed: API 0.5–0.7 s) | Medium | Slow results make shoppers leave | Time API responses, and time UI results from click to display |
+| 18 | Out-of-stock products are shown without being marked | Medium (13 out of stock appear in results; marking not yet checked) | Low (Medium if they can still be bought) | The shopper picks something they can't buy | Find out-of-stock items in results and check for a label |
+
+### Test risks (risks to my testing, not to shoppers)
+| Risk | Likelihood | Impact | How I handle it |
+|---|---|---|---|
+| The shared catalogue changes during the week (50 → 62 products in three days) | High | High for test reliability | Never hard-code counts or ids. Work out expected values from the API at run time. |
+| The live site differs from the 2.4 build | Unknown (Q13) | High for the recommendation | Mark every finding as "on the live site". Make the recommendation conditional if Q13 isn't answered. |
+| Other people change data on the shared site while my tests run | Medium | Medium | Re-run a failing test before reporting it. Report only failures I can reproduce. |
+
+---
+
+## 5. Scenarios
+
+**Riskiest first.**
+
+**Source key:**
+- B = the brief
+- D = the API documentation
+- A# = an assumption (section 3)
+- Q# = the product-owner question that will confirm it
+
+"What the app does today" is never a source. Where today's behaviour differs from the source, the "Automate?" column says the test is expected to fail.
+
+**Type:** + positive · − negative · ◇ boundary
+
+| ID | Scenario | Type | Steps | Expected result | Source | UI / API | Automate? |
 |---|---|---|---|---|---|---|---|
-| S1 | Search finds every product whose name contains the term | API | Get all products; search for "hammer" | The results are exactly the products whose name contains "hammer", ignoring case. This includes names where it's inside a word, such as "Sledgehammer". | B (search by name), A1 | 1 | Yes |
-| S2 | Search ignores upper and lower case | API | Search "hammer", then "HAMMER" | Both return the same products | A1 | 1 | Yes |
-| S3 | Search with no matches | UI | Search a term that matches no product name (checked against the API first) | An empty list, plus a clear message that names the search | A10, Q10b | 6 | Yes |
-| S4 | An empty search after an earlier search | UI | Search "hammer", then clear the box and search again | Every product is shown, and the "Searched for" label is gone | A10, Q10a | 6 | Yes |
-| S5 | Sorting after a search keeps the same products | UI | Search "hammer", note the products; choose Price (High - Low) | The same set of products, now ordered by price from high to low | A3, Q3 | 3 | Yes |
-| S6 | Search input with special characters | UI + API | Search `<script>alert(1)</script>`, `'`, `%`, and 300 characters | No error, no script runs, the search text is shown as plain text, and an empty list or matches appear | A12 | 15 | Yes (API), manual check (UI) |
-| S7 | A category filter shows only that category | API | For a subcategory taken from `/categories/tree`, get `/products?by_category=<id>` on every page | Every product's category is that category, and no product in that category is missing | B (narrow by category), D | 13 | Yes |
-| S8 | A parent category includes its subcategories | UI + API | Tick "Hand Tools", or call the API with the parent's id | The products of all its subcategories are shown | A6, Q6 | 7 | Yes (API) |
-| S9 | All products show by default | UI | Open the home page and touch nothing | The total shown equals the API's unfiltered total | A4, Q4 | 2 | Yes. Expected to fail today (57 vs 62); kept and marked as waiting on Q4 |
-| S10 | The price range includes both ends | API | Choose a product's exact price P from the catalogue; call `between=price,P,P` | That product is returned | A5, Q5 | 8 | Yes |
-| S11 | Every product in a price range is inside it | API | `between=price,10,30` on every page | Every price is from 10 to 30 inclusive, and every catalogue product in that range is returned | B (narrow by price), D, A5 | 8 | Yes |
-| S12 | Sort by price is correct across all pages | API | `sort=price,asc`, then `price,desc`, on every page | Each price is ≤ (or ≥) the next one, including across page breaks | B (sort by price), D | 14 | Yes |
-| S13 | Sort by name is correct across all pages | API | `sort=name,asc`, then `name,desc`, on every page | The names are in alphabetical (or reverse) order, ignoring case, across page breaks | B (sort by name), D, A9 | 14 | Yes |
-| S14 | Equal prices don't repeat or go missing across pages | API | `sort=price,asc` on every page; collect the ids | Every product appears exactly once, and the count equals the catalogue total | A9 | 12 | Yes |
-| S15 | Search, category and price combined | UI | Search "hammer", tick Hammer, move the price slider | Every product shown contains "hammer", is in Hammer, and is within the price range | A7, Q7b | 4 | Yes |
-| S16 | Changing a filter goes back to page 1, and the totals add up | UI | Go to page 3, then tick a category | Page 1 is shown, and the count matches the API's count for that filter | A16 | 5 | Later (after S7 and S15) |
-| S17 | Clearing a filter brings back the full list | UI | Tick a category, then untick it | The same products as before the filter was ticked | A16 | 10 | Later |
-| S18 | Filters survive a reload and the back button | UI | Apply a search and a category; reload; go back | The same search, filters and results | Q14, A15 | 11 | Manual |
-| S19 | Invalid input to the API is rejected cleanly | API | `sort=foo,asc`; `between=price,30,10`; `between=price,abc,xyz`; unknown `by_category` | A 4xx response with a message, never a 500 | A12 | 9 | Yes. `sort=foo` is expected to fail today (500) |
-| S20 | Results come back quickly | API + UI | Time a search and a filter call; time from the click to the results showing | API within 1 s, and the screen within 2 s | A8, Q9 | 17 | Yes (API), manual (UI) |
-| S21 | Search and filters work at a mobile size | UI | 390×844 viewport: search, open the filters, sort | Every control can be reached and used, and the results are correct | A10 | (extra check) | Manual |
-| S22 | Search and filters can be used with the keyboard only | UI | Tab to the search box, type, press Enter; tab to a category and press Space; change the sort with the keyboard | Each action works without a mouse | (good practice; not in the brief) | (extra check) | Manual |
+| S1 | Search finds every product whose name contains the term | + | Get all products; search "hammer" | Exactly the products whose name contains "hammer" (ignoring case), including where it's inside a word, such as "Sledgehammer" | B, A1 | API | Yes (Thursday). Expected to fail today (risk 1) |
+| S2 | Search ignores upper and lower case | + | Search "hammer", then "HAMMER" | The same products for both | A1 | API | Later |
+| S3 | Search ignores spaces before and after the term | ◇ | Search " hammer " | The same products as "hammer" | A17 | API | Later |
+| S4 | Searching a product's full name finds it | + | Pick any product name from the catalogue at run time; search for it | That product is in the results | B | API | Later |
+| S5 | A one-character search | ◇ | Search a single letter, such as "z" | Exactly the products whose name contains that letter | A1 | API | Later |
+| S6 | The UI shows the same search results as the API | + | Search "hammer" in the UI; call the search API | The same products | B ("accurate") | UI + API | Later |
+| S7 | All products show by default | + | Open the home page and touch nothing | The total shown equals the API's unfiltered total | A4, Q4 | UI | Yes (Thursday). Expected to fail today (risk 2) |
+| S8 | Sorting after a search keeps the same products | + | Search "hammer" and note the products; choose Price (High - Low) | The same products, ordered by price from high to low | A3, Q3 | UI | Yes (Thursday). Expected to fail today (risk 3) |
+| S9 | A category after a search narrows the results | + | Search "hammer", then tick one category | Only products that contain "hammer" and are in that category; never more products than the search alone | A3, A7, Q7b | UI | Later |
+| S10 | Search, category and price used together | + | Search "hammer", tick Hammer, set a price range | Every product shown contains "hammer", is in Hammer, and is within the range | A7, Q7b | UI | Later |
+| S11 | Category, price and sort used together through the API | + | `by_category=<subcategory>&between=price,10,30&sort=price,asc` on every page | Every product meets both filters, and the prices go up in order | D, A7 | API | Yes (Thursday) |
+| S12 | Changing a filter goes back to page 1, and the totals add up | + | Go to page 3, then tick a category | Page 1 is shown, and the count matches the API's count for that filter | A16 | UI | Later |
+| S13 | A page number past the last page | ◇ | Request one page past the `last_page` value | 200 with an empty list, not an error | A18 | API | Later |
+| S14 | Search with no matches | − | Search a term that matches no product name (checked against the catalogue first) | An empty list, plus a clear message that names the search | A10, Q10b | UI | Later |
+| S15 | An empty search after an earlier search | − | Search "hammer", clear the box, search again | Every product is shown, and the "Searched for" label is gone | A10, Q10a | UI | Later. Expected to fail today (risk 6) |
+| S16 | A parent category includes its subcategories | + | Call the API with a parent category's id; tick the parent category in the UI | The products of all its subcategories | A6, Q6 | API + UI | Later |
+| S17 | The price range includes both end prices | ◇ | Take a product's exact price P; call `between=price,P,P` | That product is returned | A5, Q5 | API | Later |
+| S18 | Every product in a price range is inside it, and none are missing | + | `between=price,10,30` on every page | Every price is from 10 to 30 inclusive, and every catalogue product in that range is returned | B, D, A5 | API | Yes (Thursday) |
+| S19 | The widest range returns the whole catalogue | ◇ | `between=price,<lowest price>,<highest price>`, using values worked out at run time | Every product | A5 | API | Later |
+| S20 | A reversed price range | − | `between=price,30,10` | A 4xx response with a message | A12 | API | Later. Expected to fail today (it returns 200 with an empty list) |
+| S21 | A negative or non-numeric price range | − | `between=price,-5,0`; `between=price,abc,xyz` | A 4xx response with a message | A12 | API | Later |
+| S22 | An invalid sort value | − | `sort=foo,asc` | A 4xx response with a message, never a 500 | A12 | API | Yes (Thursday). Expected to fail today (500) |
+| S23 | An unknown category | − | `by_category=does-not-exist` | A 4xx response with a message | A12 | API | Later |
+| S24 | Clearing a filter brings back the full list | + | Tick a category, then untick it | The same products as before it was ticked | A16 | UI | Later |
+| S25 | Search and filters survive a reload and the back button | + | Apply a search and a category; reload; go back | The same search, filters and results | A15, Q14 | UI | Manual |
+| S26 | Products with equal prices don't repeat or go missing across pages | ◇ | `sort=price,asc` on every page; collect the ids | Every product appears exactly once, and the count equals the catalogue total | A9 | API | Later |
+| S27 | A category filter shows only that category | + | For each subcategory from `/categories/tree`, get `by_category=<id>` on every page | Every product's category is that category | B, D | API | Yes (Thursday) |
+| S28 | Sort by price is right across all pages | + | `sort=price,asc`, then `price,desc`, on every page | Each price is ≤ (or ≥) the next, including across page breaks | B, D | API | Yes (Thursday) |
+| S29 | Sort by name is right across all pages | + | `sort=name,asc`, then `name,desc`, on every page | The names are in alphabetical (or reverse) order, ignoring case | B, D, A9 | API | Later |
+| S30 | Search input with special characters is handled safely | − | Search `<script>alert(1)</script>`, `'`, `%`, and 300 characters | No error, no script runs, and the text is shown as plain text | A12 | API + UI | Later (API); manual (UI) |
+| S31 | Results come back quickly | + | Time search and filter calls; time from the click to the results showing | API within 1 s; the screen within 2 s | A8, Q9 | API + UI | Later (API); manual (UI) |
+| S32 | Out-of-stock products are clearly marked | + | Find an out-of-stock product in the results; open its page | It's marked as out of stock and can't be added to the cart | A11, Q11 | UI | Manual |
+| S33 | Search, filters and sort work at a mobile size | + | 390×844 viewport: search, open the filters, sort | Every control can be reached and used, and the results are correct | A10 | UI | Manual |
+| S34 | Search, filters and sort work with the keyboard only | + | Tab to search, type, Enter; tab to a category, Space; change the sort with the keyboard | Each action works without a mouse | (good practice; not in the brief) | UI | Manual |
+
+**What gets automated first:** see [automation-list.md](automation-list.md), with reasons.
 
 ---
 
-## 7. What I'll automate, and why
+## 6. Test data and environment
 
-**Automate first (Thursday), in this order:**
-1. **S1, S5, S9:** these cover the three highest risks (1–3). Each one already shows a possible defect on the live site, so the tests turn what I saw while exploring into repeatable evidence.
-2. **S7, S10–S14, S19:** the API rule checks. They're fast, stable, and cover the whole catalogue without hard-coding anything.
-3. **S3, S4, S15:** the UI checks of what the shopper sees for the empty and combined cases.
-
-**Leave for later:** S16 and S17. They need S7 and S15 working first.
-
-**Keep manual, and why:**
-| Scenario | Why it stays manual |
+### Environment
+| What | Where |
 |---|---|
-| S18 | Reload and back behaviour depends on Q14, and the answer may make it out of scope. |
-| S21, S22 | One-off checks that are cheap to do by hand and slow to automate well. |
-| The UI part of S6 | Seeing that no script runs is quicker to check by eye. The API part is automated. |
-| The UI part of S20 | On-screen timing on a shared site gives unstable numbers. A manual stopwatch check plus the automated API timing is enough. |
+| Website | https://practicesoftwaretesting.com (the live site, standing in for release 2.4) |
+| API | https://api.practicesoftwaretesting.com (Swagger v5.0.0) |
+| Browser | Chromium (Playwright). One check at a mobile size (390×844). |
+| Tests | Playwright with TypeScript, in this repo's `tests/` folder |
+| CI | GitHub Actions on every push and pull request to `main`. The HTML report is kept for 7 days. |
+| Accounts | None needed. Search, filter and sort work without logging in. |
 
-## 8. Deliverables
-| Deliverable | Where |
-|---|---|
-| This test plan | `docs/test-plan.md` |
-| Analysis: requirements, questions, risks, scope | `docs/analysis.md` |
-| AI log | `docs/ai-log.md` |
-| Automated UI and API tests (TypeScript) | `tests/` |
-| Defect reports with evidence | (Thursday) |
-| Release recommendation | (Friday) |
+### Test data
+The catalogue is shared and changes during the week: it went from 50 to 62 products in three days. **No product count, id or price is hard-coded.** Each test works out its data from the API when it runs:
 
-## 9. Open items for the workshop
-- Is it right to keep S9 and S19 as tests that are **expected to fail** until the product owner answers, rather than leaving them out?
-- Should "accurate" (R6) be judged against the brief and my assumptions alone, or also against the API documentation's examples?
-- Are 22 scenarios too many for two days? If I had to cut, I would cut S16 and S17 to manual first.
+| Data | How it's found at run time | Used by |
+|---|---|---|
+| The full catalogue (names, prices, categories, ids) | `GET /products`, every page | S1, S5, S7, S18, S19, S26 |
+| A search term that matches several products, including inside a word | "hammer". The expected matches come from the catalogue, not from a fixed list. | S1–S3, S6, S8–S10 |
+| A term that matches nothing | Made up (for example "qzxw"), then checked against the catalogue before use | S14 |
+| A product's full name | The first product in the catalogue | S4 |
+| A subcategory id and a parent category id | `GET /categories/tree` | S11, S16, S27 |
+| An exact product price, plus the lowest and highest prices | Worked out from the catalogue | S17, S19 |
+| Invalid values | Fixed strings: `foo,asc`, `price,30,10`, `price,abc,xyz`, `does-not-exist` | S20–S23 |
+
+### Rules for flaky results
+- A failing test is re-run once before I report it. Other people change data on the shared site.
+- Each defect report includes the time it was seen and the API response, so a later change in the data doesn't hide the evidence.
+
+---
+
+## 7. Release criteria
+
+The recommendation is judged against the brief and the product owner's answers. Assumptions that the product owner rejects are dropped, along with the scenarios that rely on them.
+
+**Definitions:**
+- **Confirmed:** a failure seen in two separate runs at least 10 minutes apart, with the evidence saved. This rules out someone else changing shared data at that moment.
+- **Coverage:** before recommending anything, the 8 scenarios in the automation list have run in CI, and the manual scenarios linked to a hold condition have been run once by hand.
+
+### Hold
+I'll recommend **hold** if any of these is confirmed:
+1. **Search misses products** whose name contains the term (S1).
+2. **The default view hides products** the shopper hasn't filtered out (S7).
+3. **The product list changes** when a shopper sorts after searching, showing products they didn't search for (S8).
+4. **A combined filter shows a product** that doesn't meet every condition (S11), or a category or price filter shows products outside it (S18, S27).
+5. **A price sort is wrong** across pages (S28).
+6. **A shopper can trigger a server error or an error page** from the normal search, filter or sort controls. Tested by hand while running the UI scenarios. S22 shows the API's side.
+
+Holds 1 and 2 depend on the product owner (Q1, Q4):
+- If the product owner says the behaviour is intended, the hold is dropped.
+- If no answer arrives by Friday, I treat my assumption as the requirement, and the recommendation says it's conditional on that answer.
+
+### Ship with known risks
+- No hold condition is met.
+- At least one Medium defect is open, and each has a workaround. For example:
+  - the stale "Searched for" label (S15)
+  - invalid API values returning 500 or an empty list instead of a 4xx (S20, S22), which the UI controls don't let shoppers send
+  - a parent category showing nothing (S16)
+  - products with equal prices repeating across pages (S26)
+- Each known risk is listed with its impact, its workaround and who should fix it.
+
+### Ship
+- No hold condition is met.
+- No open defect is above Low (for example, test data visible, or out-of-stock items not marked).
+- Q13 confirms the live site matches release 2.4.
+
+### Conditional recommendation
+If Q13 isn't answered, I can't be sure the live site is the release. The recommendation then says: "Based on the live site on [date]; valid only if 2.4 behaves the same."
