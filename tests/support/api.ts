@@ -28,16 +28,27 @@ async function getPage(request: APIRequestContext, path: string, page: number): 
  * results from this at run time instead of hard-coding counts or ids.
  * Page 1 says how many pages there are; the rest are fetched in parallel,
  * which keeps the test short when the shared API is slow.
+ *
+ * The pages together must hold exactly the total the API reports, which
+ * catches products dropped or repeated at a page break. Other people add
+ * products to the shared catalogue all day, so if the total itself changed
+ * while the pages were being read, the read is repeated (at most 3 times).
+ * A mismatch while the total stays the same is a real failure.
  */
 export async function fetchAllPages(request: APIRequestContext, path: string): Promise<Product[]> {
-  const first = await getPage(request, path, 1);
-  const otherPageNumbers = Array.from({ length: Math.max(0, first.last_page - 1) }, (_, i) => i + 2);
-  const others = await Promise.all(otherPageNumbers.map((n) => getPage(request, path, n)));
-  const items = [first, ...others].flatMap((page) => page.data);
-  // The pages together must hold exactly the total the API reports: this catches
-  // items dropped or repeated across page breaks.
-  expect(items.length, `GET ${path}: items across all pages match the reported total`).toBe(first.total);
-  return items;
+  for (let attempt = 1; ; attempt++) {
+    const first = await getPage(request, path, 1);
+    const otherPageNumbers = Array.from({ length: Math.max(0, first.last_page - 1) }, (_, i) => i + 2);
+    const others = await Promise.all(otherPageNumbers.map((n) => getPage(request, path, n)));
+    const items = [first, ...others].flatMap((page) => page.data);
+    if (items.length === first.total) return items;
+
+    const totalNow = (await getPage(request, path, 1)).total;
+    const catalogueChanged = totalNow !== first.total || others.some((page) => page.total !== first.total);
+    if (!catalogueChanged || attempt === 3) {
+      expect(items.length, `GET ${path}: items across all pages match the reported total`).toBe(first.total);
+    }
+  }
 }
 
 /** Product names sorted A-Z, so two lists can be compared as sets. */
