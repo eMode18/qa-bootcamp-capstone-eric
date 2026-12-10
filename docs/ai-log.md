@@ -108,3 +108,34 @@ The capstone rules: write my own notes on each task first, then ask the AI assis
 - **Cutting S5 and S19:** they're marked "Later" and cost nothing until they're built.
 - **Dropping the test-data risk (16):** shoppers really do see test brands, so I kept the risk but marked it as reported with screenshots rather than tested by a scenario.
 - **Forward button and shared URLs (S25):** not added. The reload and back checks cover the main risk, and the answer to Q14 may put the whole scenario out of scope.
+
+---
+
+## Day 19. Review 4: first UI and API tests
+
+**What the AI assistant drafted:**
+- the first version of the page object (`tests/pages/products-page.ts`)
+- the S8 UI test and the S1 API test
+- the page-reading helper (`tests/support/api.ts`)
+
+I chose the scenarios, their expected results and the sources for them: the product owner's answers and the brief. I checked the page's real roles and the request method before any locator was written.
+
+**Prompt for the review (summary):**
+> "Review these four files against the course rules [page object; role-based locators; no fixed waits; named by scenario ID; request fixture with status and body checks, no hard-coded counts or ids; test.fail() with a defect reference for a known, repeatable defect]. The site is a shared demo shop whose catalogue changes; its frontend sends product requests with the HTTP QUERY method. Tell me what could make them flaky or pass/fail for the wrong reason, any rule broken, and small improvements for today."
+
+**Why I asked that way:** "pass/fail for the wrong reason" is the real danger with `test.fail()`. A broken test can look exactly like a confirmed defect.
+
+**Three blocks I reviewed or changed:**
+1. **Where `test.fail()` goes (both tests).** In the first draft, the mark covered the sort step and the page waits in S8. A timeout or a missing sort option would have counted as "defect confirmed". Now each mark sits directly above the single defect assertion. Everything before it (search, sort, price order, guards) must pass.
+2. **`fetchAllPages` in `tests/support/api.ts`.** On my second run, S1 timed out at 30 s. It was the environment: one API call took 9 s. The test was fine. I changed the helper to read page 1 and then fetch the other pages in parallel. I also added checks that `data` is a list and that `last_page` exists, so a changed response fails clearly instead of quietly reading one page.
+3. **Waits in the page object.**
+   - The sort wait matched any `/products…` URL, including `/products/search`. Now it matches only the plain product list.
+   - A failed request used to cause a 30 s timeout. Now it fails straight away, showing its status.
+   - The price locator climbed to parent elements (`'..'`). Now it's role-based: product cards are links that contain a level-5 heading.
+
+**One thing it raised that I hadn't thought of:** a guard that the defect's case still exists in the catalogue (a product with "hammer" inside a longer word). Without it, if Sledgehammer were removed from the shared catalogue, S1 would pass for the wrong reason and be reported as "fixed".
+
+**One thing it got wrong or missed:**
+- **Sort wait:** it suggested making the sort wait match the sort parameter in the URL. That can't work here. The site sends the sort in the body of a QUERY request, so the URL has no sort parameter. I narrowed the URL match instead.
+- **Strict mode:** it warned that two locators named "Search" might clash. They don't: one is a textbox and one is a button, and both runs passed strict mode.
+- **Not acted on:** its idea of retrying inside the test when the catalogue changes between two calls. The plan's rule is to re-run a failing test once before reporting it. That's simpler and visible.

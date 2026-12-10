@@ -187,3 +187,4 @@ Ratings use the course scale: Low, Medium, High. Order: impact × likelihood, wi
 | A18 | Asking for a page past the last one returns an empty list, not an error. | (API good practice; no question needed) |
 | A19 | Whatever a shopper types into search is shown back as plain text, and never runs as code or causes an error. | (basic web security practice; no question needed) |
 | A20 | Search, filters and sort can be used at a mobile screen size and with the keyboard alone. | (basic usability practice; not in the brief, so a failure is reported as Low unless the product owner says otherwise) |
+| A21 | A search of up to 300 characters is accepted and never breaks the page. | (PO: maximum search length not decided) |
