@@ -26,6 +26,21 @@ Riskiest first. Where two risks are equally rated, the case whose expected resul
 - S7 also fails, but it's only marked once Q4 is answered. Until then it's an open question, not a defect.
 - I won't change any expectation to get a green run.
 
+## Status at the end of Day 19
+
+| Scenario | Result |
+|---|---|
+| S1 | Automated. Expected to fail (DEF-001) |
+| S8 | Automated. Expected to fail (DEF-002) |
+| S7 | **Run by hand instead.** It fails against assumption A4, but Q4 is unanswered, so I can't mark it `test.fail()`, and an unmarked failing test would leave an unexplained failure in CI. Result and screenshot are recorded on S7 in the test plan. I'll automate it once Q4 is answered. |
+| S11 | Automated. Passes |
+| S27 | Automated. Passes |
+| S18 | Automated. Passes |
+| S28 | Automated. Passes (ascending, descending, and with a category filter) |
+| S22 | Automated. Expected to fail (DEF-004) |
+
+I also ran S15 (empty search) by hand to recheck DEF-003.
+
 ## The next most important one, and why I left it out
 **S10, search with category and price in the UI (risk 4).** The rule it checks is already covered faster by S11 through the API. Driving the price slider reliably in the UI is fiddly enough that, in one day, it would more likely give me a flaky test than a useful one.
 

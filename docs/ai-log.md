@@ -139,3 +139,33 @@ I chose the scenarios, their expected results and the sources for them: the prod
 - **Sort wait:** it suggested making the sort wait match the sort parameter in the URL. That can't work here. The site sends the sort in the body of a QUERY request, so the URL has no sort parameter. I narrowed the URL match instead.
 - **Strict mode:** it warned that two locators named "Search" might clash. They don't: one is a textbox and one is a button, and both runs passed strict mode.
 - **Not acted on:** its idea of retrying inside the test when the catalogue changes between two calls. The plan's rule is to re-run a failing test once before reporting it. That's simpler and visible.
+
+---
+
+## Day 19. Review 5: the remaining API tests (S11, S18, S22, S27, S28)
+
+**What the AI assistant drafted:**
+- first versions of the five API tests
+- two helpers in `tests/support/api.ts`: one reads the subcategories from the category tree, one checks price order
+
+I chose which cases to automate and which to run by hand (S7 by hand, because Q4 is unanswered). I set each expected result and its source. Before any test was written, I probed every endpoint, so I knew which tests would pass today and that only S22 fails, from DEF-004.
+
+**Prompt for the review (summary):**
+> "Review these API tests and helpers against the course rules [named sources, no hard-coded counts or ids, no fixed waits, each test runs alone, test.fail() only for a confirmed defect right before its assertion]. The catalogue is shared and changes daily. Report weak or vacuous assertions, flakiness risks and rule breaks, with file, line and fix."
+
+**Why I asked that way:** the biggest risk with "every product meets the filter" checks is that they pass on an empty list. I wanted that looked at directly.
+
+**Three blocks I reviewed or changed:**
+1. **Empty-list guards (S27, S28).** Every product of an empty list is "in the category", and a list of zero or one product is always "in order". Now S27 checks that more than one category actually has products. The category part of S28 checks that more than one category had at least two products to order.
+2. **Comparing by id, not name (S11, S18, S27, S28).** The set checks compared product names. The shared catalogue has test products with the same name (for example two called "Hunt qyghz7d"), so a wrong product could hide behind a right name. They now compare ids, which are read from the responses, not hard-coded.
+3. **`fetchAllPages`.**
+   - It now checks that the items across all pages add up to the `total` the API reports. That catches products dropped or repeated at a page break, which is exactly what S28 is about.
+   - It no longer breaks if a filter returns no pages.
+   - The sort tests also check that sorting only reorders the catalogue: the same ids, nothing added or lost.
+
+**One thing it raised that I hadn't thought of:** checking `total` against the items collected. It turns every multi-page test into a pagination check, at no extra cost.
+
+**One thing it got wrong or missed:**
+- **It said it hadn't run the tests,** and wasn't sure the API accepts a subcategory id for `by_category`. I had already probed it: it does, and every subcategory returns only its own products.
+- **It suggested retrying on 5xx responses** inside the helper. I didn't. A retry on 500 would hide DEF-004-style server errors, and the plan's rule is to re-run a failing test once, visibly, before reporting it.
+- **Not acted on:** firing pages in batches to avoid rate limits. The catalogue is 7 pages, and no 429 has been seen in any run.

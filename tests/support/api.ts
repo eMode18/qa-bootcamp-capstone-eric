@@ -31,11 +31,45 @@ async function getPage(request: APIRequestContext, path: string, page: number): 
  */
 export async function fetchAllPages(request: APIRequestContext, path: string): Promise<Product[]> {
   const first = await getPage(request, path, 1);
-  const otherPageNumbers = Array.from({ length: first.last_page - 1 }, (_, i) => i + 2);
+  const otherPageNumbers = Array.from({ length: Math.max(0, first.last_page - 1) }, (_, i) => i + 2);
   const others = await Promise.all(otherPageNumbers.map((n) => getPage(request, path, n)));
-  return [first, ...others].flatMap((page) => page.data);
+  const items = [first, ...others].flatMap((page) => page.data);
+  // The pages together must hold exactly the total the API reports: this catches
+  // items dropped or repeated across page breaks.
+  expect(items.length, `GET ${path}: items across all pages match the reported total`).toBe(first.total);
+  return items;
 }
 
 /** Product names sorted A-Z, so two lists can be compared as sets. */
 export const sortedNames = (products: { name: string }[]) =>
   products.map((p) => p.name).sort((a, b) => a.localeCompare(b));
+
+/** Product ids sorted, for comparing two lists as sets when names may repeat. */
+export const sortedIds = (products: { id: string }[]) => products.map((p) => p.id).sort();
+
+/** The API returns 9 products per page (API docs), so more than this means a page break. */
+export const PAGE_SIZE = 9;
+
+export type Category = { id: string; name: string; sub_categories?: Category[] };
+
+/**
+ * The subcategories from /categories/tree, read at run time so no category id
+ * is hard-coded. Products belong to subcategories, so these are the ones a
+ * shopper filters by.
+ */
+export async function fetchSubcategories(request: APIRequestContext): Promise<Category[]> {
+  const response = await request.get(`${API_URL}/categories/tree`);
+  expect(response.status(), 'GET /categories/tree').toBe(200);
+  const tree = (await response.json()) as Category[];
+  const subcategories = tree.flatMap((parent) => parent.sub_categories ?? []);
+  expect(subcategories.length, 'the category tree has subcategories').toBeGreaterThan(0);
+  return subcategories;
+}
+
+/** True when each price is no lower (asc) or no higher (desc) than the one before it. */
+export function pricesInOrder(prices: number[], direction: 'asc' | 'desc'): boolean {
+  expect(prices.every((price) => Number.isFinite(price)), 'every price is a number').toBe(true);
+  return prices.every((price, i) =>
+    i === 0 ? true : direction === 'asc' ? price >= prices[i - 1] : price <= prices[i - 1],
+  );
+}
