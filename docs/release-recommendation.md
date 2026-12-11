@@ -79,7 +79,7 @@ The full list of scenarios left for later is in the [automation list](automation
 
 | Evidence | What it shows |
 |---|---|
-| Latest green CI run: https://github.com/eMode18/qa-bootcamp-capstone-eric/actions/runs/CI_RUN_ID | The whole suite on the final commit: 10 passed, including the 3 expected failures |
+| Green CI run on 11 Dec: https://github.com/eMode18/qa-bootcamp-capstone-eric/actions/runs/48733686896 | The whole suite on the commit that added this recommendation: 10 passed, including the 3 expected failures |
 | [def-001-search-hammer.json](evidence/def-001-search-hammer.json) | `GET /products/search?q=hammer` on 11 Dec: total 6, no Sledgehammer |
 | [def-002-sort-after-search.json](evidence/def-002-sort-after-search.json) | The route the UI uses after sorting, `/products?q=hammer&sort=price,desc`, on 11 Dec: total 7, including Sledgehammer |
 | [def-004-invalid-sort.json](evidence/def-004-invalid-sort.json) | `GET /products?sort=foo,asc` on 11 Dec: status 500 |
