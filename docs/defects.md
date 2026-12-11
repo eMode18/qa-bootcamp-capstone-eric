@@ -1,6 +1,6 @@
 # Defects: Toolshop release 2.4, search, filter and sort
 
-Found on the live site, which stands in for release 2.4. Each defect was seen in at least two separate checks, on 9 and 10 December 2026, before it was logged. Every automated check runs in CI: [Playwright workflow runs](https://github.com/eMode18/qa-bootcamp-capstone-eric/actions/workflows/playwright.yml).
+Found on the live site, which stands in for release 2.4. Each defect was seen in at least two separate checks, on 9 and 10 December 2026, before it was logged, and all four were checked again on 11 December 2026 (still present). Every automated check runs in CI: [Playwright workflow runs](https://github.com/eMode18/qa-bootcamp-capstone-eric/actions/workflows/playwright.yml).
 
 | ID | Title | Severity | Status | How it's checked |
 |---|---|---|---|---|
@@ -45,7 +45,7 @@ Found on the live site, which stands in for release 2.4. Each defect was seen in
   3. Click Search.
 - **Expected:** the full catalogue is shown, and the "Searched for" label goes away. (Source: the product owner's answers, "What does an empty search do? It shows the full catalogue.")
 - **Actual:** a request is sent, but the 6 hammer products and "Searched for: hammer" stay on screen.
-- **Evidence:** [screenshot from the manual run on 10 December](evidence/def-003-empty-search.png), recorded on S15 in the test plan.
+- **Evidence:** [screenshot from the manual run on 11 December](evidence/def-003-empty-search.png) (same result on 10 December), recorded on S15 in the test plan.
 - **Severity:** medium. The screen is misleading, because the label says a search is active after the shopper cleared it. The shopper can recover by reloading the page.
 
 ## Defect: DEF-004, an invalid sort value returns 500 instead of a 4xx
@@ -61,6 +61,6 @@ Found on the live site, which stands in for release 2.4. Each defect was seen in
 ---
 
 ## Open question, not a defect: products over $100 are hidden by default (S7)
-- **What I saw (run by hand on 10 December 2026):** on the home page with nothing touched, the price slider starts at 1–100 and the list shows 48 products over 6 pages. The unfiltered API total is 55. The hidden products are 5 priced over $100 and 2 test products priced 0 or below. [Screenshot](evidence/s07-default-list.png)
+- **What I saw (run by hand on 10 and 11 December 2026):** on the home page with nothing touched, the price slider starts at 1–100. On 11 December the list showed 45 products while the unfiltered API total was 50. The 5 hidden products are all priced over $100: two workbenches, two cordless drills and a sander. (On 10 December it was 48 of 55, including 2 test products priced 0 or below, which have since been removed.) [Screenshot](evidence/s07-default-list.png)
 - **Why it isn't a defect yet:** the product owner hasn't answered Q4, "Should all products show before the price filter is touched?". My expected result rests only on assumption A4, so this stays an open question.
-- **Side note:** the shared catalogue now has test products priced 0 and -50. That's test data from other users, not part of release 2.4, but shoppers would see it.
+- **Side note:** on 10 December the shared catalogue had test products priced 0 and -50, added by other users. They were gone on 11 December. Shoppers would see such data, so test data in the live catalogue is a risk in its own right.

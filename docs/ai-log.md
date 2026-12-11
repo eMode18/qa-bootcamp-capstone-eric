@@ -171,3 +171,25 @@ I chose which cases to automate and which to run by hand (S7 by hand, because Q4
 - **Not acted on:** firing pages in batches to avoid rate limits. The catalogue is 7 pages, and no 429 has been seen in any run.
 
 **What happened after:** the AI assistant's warning that the shared catalogue can change mid-run turned out to be right. On the fresh clone, the new total check failed in S1 and S11: the catalogue grew from 55 to 58 products while the pages were being read, because other users were adding products. That was the environment, not the product or the test logic. Now the helper re-reads the pages only when the reported total itself changed during the read, at most 3 times. A mismatch while the total stays the same still fails. I didn't drop the check or add a blanket retry.
+
+---
+
+## Day 20. Review 6: the release recommendation
+
+**What the AI assistant drafted:** the first version of the release recommendation, built from my test plan's release criteria, my defect reports and my test results. I chose the decision, hold, from section 7 of the plan. On the morning of 11 December I re-ran the suite and the manual checks, so the recommendation rests on that day's evidence.
+
+**Prompt for the review (summary):**
+> "Review the release recommendation against the release criteria in the test plan, the defects and the tests. Does HOLD follow from the criteria? Is any status overstated? Is every claim backed by a link to a test, defect report, screenshot or CI run? Are the gaps honest for a project manager? Are any links or anchors wrong?"
+
+**Why I asked that way:** a project manager acts on the recommendation. Every sentence in it has to point at evidence, and nothing can be stronger than the evidence.
+
+**Three blocks I reviewed or changed:**
+1. **Hold 6 (a server error from the normal controls).** I had written "not met", but the plan says this is checked by hand, and there was no record of that check. So I ran it on 11 December: every sort option, 8 unusual searches (symbols, spaces, 300 characters, no matches) and 6 categories. That's 126 requests with no 5xx and no error page. The record and screenshot are now linked. The status stayed "not met", but now it has evidence.
+2. **The CI count.** I had written "5 pass, 3 fail", which mixed in the smoke test and called expected failures "fail". It now says: 7 automated, 4 pass, 3 expected failures, S7 by hand, 10 passed in CI.
+3. **Saved evidence.** The claims about DEF-001, DEF-002 and DEF-004 relied only on the tests. I saved that day's raw API responses: the search returns 6 with no Sledgehammer, the sort route returns 7 with it, and the invalid sort returns 500. I added an evidence appendix with a specific green CI run. I removed "mostly well under 2 seconds", because I never measured it, and stated speed as not tested.
+
+**One thing it raised that I hadn't thought of:** the unstable shared catalogue is a business risk in its own right, not just a testing problem. Shoppers could see test products priced 0 or -50. It's now in the "not tested" table.
+
+**One thing it got wrong or missed:**
+- **CI:** it said it couldn't check that a CI run exists, because the checkout was "on a different branch". It had read the git state of my Week 4 Java repo, not the capstone. The capstone is on `main`, and CI runs on every push.
+- **Not acted on:** its idea of estimating revenue impact. There's no sales data for the demo shop, and an invented number would be a claim without evidence.

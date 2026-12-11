@@ -1,0 +1,14 @@
+{
+  "request": "GET /products?q=hammer&sort=price,desc (the route the UI uses after sorting)",
+  "date": "2026-12-11",
+  "total": 7,
+  "names": [
+    "Claw Hammer with Fiberglass Handle",
+    "Court Hammer",
+    "Sledgehammer",
+    "Claw Hammer with Shock Reduction Grip",
+    "Hammer",
+    "Claw Hammer",
+    "Thor Hammer"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "request": "GET /products/search?q=hammer",
+  "date": "2026-12-11",
+  "total": 6,
+  "names": [
+    "Claw Hammer with Shock Reduction Grip",
+    "Hammer",
+    "Claw Hammer",
+    "Thor Hammer",
+    "Claw Hammer with Fiberglass Handle",
+    "Court Hammer"
+  ]
+}

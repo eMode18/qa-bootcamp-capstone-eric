@@ -1,0 +1,26 @@
+{
+  "date": "2026-12-11T07:06:08.030Z",
+  "sortOptions": [
+    " = \"\"",
+    "Name (A - Z) = \"name,asc\"",
+    "Name (Z - A) = \"name,desc\"",
+    "Price (High - Low) = \"price,desc\"",
+    "Price (Low - High) = \"price,asc\"",
+    "CO₂ Rating (A - E) = \"co2_rating,asc\"",
+    "CO₂ Rating (E - A) = \"co2_rating,desc\""
+  ],
+  "searchesTried": [
+    "hammer",
+    "<script>",
+    "%",
+    "'\"",
+    "ü",
+    "  ",
+    "xxxxxxxxxx... (300 chars)",
+    "zzzznotaproduct"
+  ],
+  "categoriesTicked": 6,
+  "requestsSeen": 126,
+  "serverErrors": [],
+  "errorPages": []
+}
